@@ -4,7 +4,7 @@
 
   <url>
     <loc>https://buddhyantra.com/</loc>
-    <lastmod>2026-10-30</lastmod>
+    <lastmod>2026-11-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -50,6 +50,13 @@
       <image:loc>https://buddhyantra.com/assets/filestrace/rti.jpg</image:loc>
       <image:title>The RTI Act application register</image:title>
     </image:image>
+  </url>
+
+  <url>
+    <loc>https://buddhyantra.com/services/operational-cost.html</loc>
+    <lastmod>2026-11-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 
   <url>
