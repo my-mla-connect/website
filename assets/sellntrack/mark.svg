@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Sell-n-Track">
+  <path d="M24.5 25v-4.5a7.5 7.5 0 0 1 15 0V25" fill="none" stroke="#0D7A5F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M13 25h38l-2.6 25.4a4.5 4.5 0 0 1-4.5 4.1H20.1a4.5 4.5 0 0 1-4.5-4.1L13 25z" fill="#0D7A5F"/>
+  <path d="M21.5 45.5l6.8-6.8 5.6 4.2 9-9.6" fill="none" stroke="#F5A524" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="43" cy="33.3" r="3.6" fill="#F5A524" stroke="#0D7A5F" stroke-width="1.6"/>
+</svg>

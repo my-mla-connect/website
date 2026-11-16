@@ -4,12 +4,16 @@
 
   <url>
     <loc>https://buddhyantra.com/</loc>
-    <lastmod>2026-11-05</lastmod>
+    <lastmod>2026-11-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://buddhyantra.com/assets/og-home.png</image:loc>
       <image:title>Buddhyantra — intelligence, engineered</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://buddhyantra.com/assets/sellntrack/dashboard.webp</image:loc>
+      <image:title>The Sell-n-Track store dashboard</image:title>
     </image:image>
     <image:image>
       <image:loc>https://buddhyantra.com/assets/crosdesk/project-canvas.webp</image:loc>
