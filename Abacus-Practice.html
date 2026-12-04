@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abacus Flash Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly classroom drill, clear and calm, big numbers for kids
+   IDEA: the flash card held up by the teacher inside an abacus frame
+   PICTURE: wooden frame with a bead rail, the number shown huge in the middle
+   COLOUR and TYPE: white, walnut frame, bead red accent, sunflower support; Baloo 2
+   LAYOUT: settings row on top, flash frame as the hero, answer + score below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15100c);--ink:light-dark(#1d1611,#f6eee6);--mut:light-dark(#6b5c50,#b8a796);--wood:light-dark(#7a4a22,#5a3418);--wood2:light-dark(#9c6230,#7a4a22);--bead:#e63b2e;--sun:#ffc93c;--card:light-dark(#fff8ec,#22180f);--line:light-dark(#e8dccd,#3a2b1e);--ok:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px);max-width:1100px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 4px;font-weight:800}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:12px;border:0;padding:0 18px;cursor:pointer;font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between}
+.top p{margin:0;color:var(--mut)}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.set label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
+.set select,.set input[type=number]{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.tg{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:15px}
+.tg label{display:flex;gap:6px;align-items:center;min-height:36px}
+.tg input{width:20px;height:20px;accent-color:var(--bead)}
+.note{font-size:13px;color:var(--mut);margin-top:6px}
+</style>
+<section class="band">
+  <div class="top">
+    <div><h1>Abacus flash &amp; listening practice</h1>
+    <p>Pick a level, press Start, watch and listen, then give the total.</p></div>
+  </div>
+  <div class="set">
+    <label>Level<select id="lvl"></select></label>
+    <label>Numbers in a set<input id="cnt" type="number" min="2" max="30"></label>
+    <label>Digits per number<input id="dig" type="number" min="1" max="6"></label>
+    <label>Interval (seconds)<input id="gap" type="number" min="0.3" max="10" step="0.1"></label>
+    <label>Voice<select id="voice"></select></label>
+  </div>
+  <div class="tg">
+    <label><input type="checkbox" id="sub"> Include subtraction</label>
+    <label><input type="checkbox" id="spk"> Speak numbers</label>
+    <label><input type="checkbox" id="shw"> Show numbers on screen</label>
+    <label><input type="checkbox" id="auto"> Listen for spoken answer automatically</label>
+    <label><input type="checkbox" id="wait"> Wait for speech to finish</label>
+  </div>
+  <div class="note">Level presets are starting points. Change any field to make your own set.</div>
+</section>
+
+<style>
+.frame{position:relative;background:var(--wood);border-radius:22px;padding:22px;box-shadow:inset 0 3px 0 var(--wood2),0 14px 30px -14px #0006}
+.rail{height:14px;border-radius:7px;background:linear-gradient(var(--wood2),var(--wood));display:flex;justify-content:space-around;align-items:center;margin:0 6px 14px}
+.rail.b{margin:14px 6px 0}
+.rail i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a7a,var(--bead) 55%,#9e1f16)}
+.rail i:nth-child(3n){background:radial-gradient(circle at 35% 30%,#ffe7a0,var(--sun) 55%,#b9860c)}
+.card{background:var(--card);border-radius:14px;min-height:clamp(220px,38vh,380px);display:grid;place-items:center;text-align:center;padding:16px;position:relative}
+#num{font-size:clamp(84px,20vw,210px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+#num.neg{color:var(--bead)}
+#num.pop{animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.86);opacity:.3}}
+#sub2{color:var(--mut);font-size:18px;margin-top:6px}
+#seq{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px auto 18px;max-width:900px}
+#seq span{font-size:clamp(20px,3.4vw,30px);font-weight:800;line-height:1;padding:8px 12px;border-radius:10px;background:var(--bg);border:2px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+#seq span.neg{color:var(--bead);border-color:var(--bead)}
+#num.sm{font-size:clamp(64px,12vw,120px)}
+.prog{position:absolute;left:16px;right:16px;bottom:12px;display:flex;gap:4px}
+.prog b{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.prog b.on{background:var(--bead)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.go{background:var(--bead);color:#fff}
+.alt{background:var(--sun);color:#1d1611}
+.gh{background:transparent;color:var(--ink);border:2px solid var(--line)}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="frame">
+    <div class="rail"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="card">
+      <div><div id="num">Ready</div><div id="sub2">Press Start (or Enter) to begin a set</div><div id="seq"></div></div>
+      <div class="prog" id="prog"></div>
+    </div>
+    <div class="rail b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="ctl">
+    <button class="go" id="start">Start set</button>
+    <button class="gh" id="stop" hidden>Stop</button>
+    <button class="gh" id="replay" hidden>Replay this set</button>
+  </div>
+</section>
+
+<style>
+.ans{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}
+.ans input{min-height:56px;font-size:28px;font-weight:700;border:3px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink);width:100%}
+#res{margin-top:14px;font-size:20px;font-weight:700;min-height:30px}
+#res.ok{color:var(--ok)}#res.no{color:var(--bead)}
+#res small{display:block;font-weight:500;font-size:16px;color:var(--mut)}
+@media(max-width:600px){.ans{grid-template-columns:1fr 1fr}.ans input{grid-column:1/-1}}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:22px;border-top:2px solid var(--line);padding-top:14px}
+.stats div{font-size:14px;color:var(--mut)}.stats b{display:block;font-size:30px;color:var(--ink);line-height:1.1}
+#hist{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+#hist li{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
+#hist li span:first-child{overflow-wrap:anywhere;color:var(--mut)}
+#hist li b{white-space:nowrap}
+</style>
+<section class="band" style="padding-top:0">
+  <form class="ans" id="form">
+    <input id="inp" inputmode="numeric" autocomplete="off" placeholder="Say or type your answer" aria-label="Your answer" disabled>
+    <button class="go" id="check" type="submit" disabled>Check</button>
+    <button class="alt" id="mic" type="button" disabled>🎤 Say it</button>
+  </form>
+  <div id="res" aria-live="polite"></div>
+  <div class="stats">
+    <div><b id="sSets">0</b>sets</div>
+    <div><b id="sOk">0</b>correct</div>
+    <div><b id="sAcc">–</b>accuracy</div>
+    <div><b id="sStr">0</b>streak</div>
+  </div>
+  <ul id="hist"></ul>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LV=[
+ ["Basic",1,3,false,1.5],["Elementary A",1,5,true,1.2],["Elementary B",1,7,true,1.0],
+ ["Intermediate A",2,5,true,1.2],["Intermediate B",2,7,true,1.0],["Higher A",2,10,true,0.9],
+ ["Higher B",3,5,true,1.2],["Advanced",3,8,true,1.0],["Grand",4,8,true,1.0]];
+$('lvl').innerHTML=LV.map((l,i)=>`<option value="${i}">${l[0]}</option>`).join('')+'<option value="c">Custom</option>';
+const F=['cnt','dig','gap','sub','spk','shw','wait','auto','lvl','voice'];
+function applyLevel(i){const l=LV[i];if(!l)return;$('dig').value=l[1];$('cnt').value=l[2];$('sub').checked=l[3];$('gap').value=l[4]}
+let saved={};try{saved=JSON.parse(localStorage.getItem('abx3')||'{}')}catch(e){}
+applyLevel(0);$('spk').checked=true;$('shw').checked=true;$('wait').checked=true;$('auto').checked=true;
+for(const k of F){if(saved[k]===undefined)continue;const el=$(k);if(el.type==='checkbox')el.checked=saved[k];else el.value=saved[k]}
+function save(){const o={};for(const k of F){const el=$(k);o[k]=el.type==='checkbox'?el.checked:el.value}try{localStorage.setItem('abx3',JSON.stringify(o))}catch(e){}}
+$('lvl').addEventListener('change',e=>{applyLevel(+e.target.value);save()});
+for(const k of ['cnt','dig','gap','sub']) $(k).addEventListener('change',()=>{$('lvl').value='c';save()});
+for(const k of ['spk','shw','wait','auto','voice']) $(k).addEventListener('change',save);
+
+// voices
+const syn=window.speechSynthesis;let voices=[];
+function loadVoices(){if(!syn)return;voices=syn.getVoices().filter(v=>/^en/i.test(v.lang));
+ const cur=$('voice').value||saved.voice;
+ $('voice').innerHTML='<option value="">Default</option>'+voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+ if(cur&&voices.some(v=>v.name===cur))$('voice').value=cur;
+ else{const ind=voices.find(v=>/en-IN/i.test(v.lang));if(ind)$('voice').value=ind.name}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
+if(syn){loadVoices();syn.onvoiceschanged=loadVoices}else{$('spk').checked=false;$('spk').disabled=true}
+
+function say(text,maxMs){return new Promise(r=>{if(!syn||!$('spk').checked)return r();
+ const u=new SpeechSynthesisUtterance(text);const v=voices.find(v=>v.name===$('voice').value);
+ if(v){u.voice=v;u.lang=v.lang}else u.lang='en-IN';u.rate=1.05;
+ let done=false;const fin=()=>{if(!done){done=true;r()}};u.onend=fin;u.onerror=fin;setTimeout(fin,maxMs||4000);syn.speak(u)})}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+function rnd(d){const lo=d===1?1:10**(d-1),hi=10**d-1;return lo+Math.floor(Math.random()*(hi-lo+1))}
+function makeSet(n,d,sub){const a=[];let t=0;
+ for(let i=0;i<n;i++){let x,tries=0;
+  do{x=rnd(d);if(i>0&&sub&&Math.random()<0.4&&t-x>=0)x=-x;tries++}while(i>0&&Math.abs(x)===Math.abs(a[i-1])&&tries<10);
+  if(t+x<0)x=Math.abs(x);a.push(x);t+=x}
+ return a}
+
+let run=0,cur=null,phase='idle';
+const st={sets:0,ok:0,str:0};
+function show(text,neg,sub){const n=$('num');n.textContent=text;n.classList.toggle('neg',!!neg);n.classList.remove('pop');void n.offsetWidth;n.classList.add('pop');$('sub2').textContent=sub||''}
+function seqShow(set){$('seq').innerHTML=set?set.map((x,i)=>`<span class="${x<0?'neg':''}">${x<0?'− '+(-x):(i>0?'+ ':'')+x}</span>`).join(''):'';$('num').classList.toggle('sm',!!set)}
+function prog(i,n){$('prog').innerHTML=Array.from({length:n},(_,k)=>`<b class="${k<i?'on':''}"></b>`).join('')}
+
+async function play(set){const id=++run;phase='play';seqShow(null);
+ $('start').hidden=true;$('stop').hidden=false;$('replay').hidden=true;setAns(false);$('res').textContent='';$('res').className='';
+ const gap=Math.max(0.3,+$('gap').value||1)*1000,shw=$('shw').checked,wait=$('wait').checked;
+ show(shw?'Ready':'Listen',false,'Starting…');prog(0,set.length);await say('Ready',2000);await sleep(500);
+ for(let i=0;i<set.length;i++){if(id!==run)return;const x=set[i];
+  if(shw)show(x<0?'−'+(-x):String(x),x<0,`${i+1} of ${set.length}`);else show('🔊',false,`${i+1} of ${set.length}`);
+  prog(i+1,set.length);
+  const sp=say(x<0?'minus '+(-x):(i>0&&set.some(v=>v<0)?'plus ':'')+x,gap*3);
+  await Promise.all([sleep(gap-120),wait?sp:null]);if(id!==run)return;
+  if(shw){$('num').textContent='';await sleep(120)}}
+ if(id!==run)return;phase='ans';show('?',false,'What is the answer?');seqShow(set);
+ $('stop').hidden=true;$('start').hidden=false;$('start').textContent='Skip / next set';$('replay').hidden=false;setAns(true);
+ await say('Answer?',2000);if(id!==run||phase!=='ans')return;
+ if($('auto').checked)listen(id,1);}
+
+function setAns(on){$('inp').disabled=!on;$('check').disabled=!on;$('mic').disabled=!on;if(on){$('inp').value='';$('inp').focus()}}
+
+function newSet(){const n=Math.min(30,Math.max(2,+$('cnt').value||5)),d=Math.min(6,Math.max(1,+$('dig').value||1));
+ cur=makeSet(n,d,$('sub').checked);play(cur)}
+
+function check(val){if(phase!=='ans'||!cur)return;const v=parseInt(String(val).replace(/[^\d-]/g,''),10);
+ if(isNaN(v)){$('res').className='no';$('res').textContent='Enter a number first.';return}
+ const ans=cur.reduce((a,b)=>a+b,0),ok=v===ans,expr=cur.map((x,i)=>i===0?x:(x<0?'− '+(-x):'+ '+x)).join(' ');
+ phase='done';st.sets++;if(ok){st.ok++;st.str++}else st.str=0;
+ $('res').className=ok?'ok':'no';
+ $('res').innerHTML=(ok?`Correct! ${ans}`:`Not quite. You said ${v}, the answer is ${ans}.`)+`<small>${esc(expr)} = ${ans}</small>`;
+ show(String(ans),false,ok?'Well done! Press Enter for the next set':'Press Enter for the next set');
+ say(ok?'Correct':'The answer is '+ans,3000);setAns(false);$('start').textContent='Next set';
+ $('sSets').textContent=st.sets;$('sOk').textContent=st.ok;$('sStr').textContent=st.str;$('sAcc').textContent=Math.round(st.ok/st.sets*100)+'%';
+ const li=document.createElement('li');const a=document.createElement('span');a.textContent=expr;const b=document.createElement('b');
+ b.textContent=(ok?'✓ ':'✗ ')+ans;b.style.color=ok?'var(--ok)':'var(--bead)';li.append(a,b);$('hist').prepend(li);
+ while($('hist').children.length>20)$('hist').lastChild.remove()}
+
+$('start').addEventListener('click',()=>{if(syn)syn.cancel();newSet()});
+$('stop').addEventListener('click',()=>{run++;seqShow(null);if(syn)syn.cancel();phase='idle';show('Stopped',false,'Press Start for a new set');$('stop').hidden=true;$('start').hidden=false;$('start').textContent='Start set';prog(0,0);setAns(false)});
+$('replay').addEventListener('click',()=>{if(cur){if(syn)syn.cancel();play(cur)}});
+$('form').addEventListener('submit',e=>{e.preventDefault();check($('inp').value)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(phase==='idle'||phase==='done')&&e.target.tagName!=='SELECT'){e.preventDefault();$('start').click()}});
+
+// spoken answer
+const W={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function words2num(s){s=s.toLowerCase().replace(/,/g,'');const d=s.match(/-?\d+/g);if(d)return d.join('');
+ let tot=0,cur=0,hit=false;for(const w of s.split(/[\s-]+/)){if(w in W){cur+=W[w];hit=true}else if(w==='hundred'){cur*=100;hit=true}
+  else if(w==='thousand'){tot+=cur*1000;cur=0;hit=true}else if(w==='lakh'||w==='lac'){tot+=cur*100000;cur=0;hit=true}}
+ return hit?String(tot+cur):''}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let micBlocked=!SR,rec=null;
+if(!SR){$('mic').title='Voice answers need Chrome or Edge';}
+// Ask the student to type: used when the mic is unavailable or no number was heard
+function askToType(why){if(phase!=='ans')return;$('mic').textContent='🎤 Say it';
+ $('res').className='no';$('res').textContent=(why?why+' ':'')+'Please enter the answer.';
+ $('sub2').textContent='Type your answer and press Enter';$('inp').focus();say('Please enter the answer',2500)}
+// Listen for a spoken number; submits as soon as one is heard. attempt 1 retries once on silence.
+function listen(id,attempt){
+ if(phase!=='ans'||(id!==undefined&&id!==run))return;
+ if(micBlocked)return askToType(SR?'Microphone is not available here.':'Voice answers need Chrome or Edge.');
+ if(rec){try{rec.abort()}catch(e){}}
+ let r;try{r=new SR()}catch(e){micBlocked=true;return askToType('Voice input is not available here.')}
+ rec=r;r.lang='en-IN';r.maxAlternatives=5;r.interimResults=false;r.continuous=false;
+ let got=false,err='';
+ $('mic').textContent='Listening…';$('res').className='';$('res').textContent='🎤 Listening… say the answer';$('sub2').textContent='Say the answer';
+ r.onresult=e=>{let n='';for(const alt of e.results[0]){n=words2num(alt.transcript);if(n)break}
+  if(n){got=true;$('inp').value=n;check(n)}else err=`Heard “${e.results[0][0].transcript}”, not a number.`};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){micBlocked=true;err='Microphone is blocked here.'}
+  else if(e.error==='no-speech')err='Did not hear anything.';else if(e.error!=='aborted')err='Could not hear clearly.'};
+ r.onend=()=>{if(rec===r)rec=null;if(r._q)return;$('mic').textContent='🎤 Say it';if(got||phase!=='ans')return;
+  if(attempt<2&&!micBlocked&&err!==''&&!/Heard/.test(err)){listen(id,attempt+1);return}
+  askToType(err)};
+ try{r.start()}catch(e){micBlocked=true;askToType('Microphone is not available here.')}}
+$('mic').addEventListener('click',()=>{if(SR&&micBlocked&&!rec)micBlocked=false;listen(undefined,2)});
+function stopRec(){if(rec){rec._q=true;try{rec.abort()}catch(e){}rec=null;$('mic').textContent='🎤 Say it'}}
+$('inp').addEventListener('input',stopRec);
+for(const b of ['start','stop','replay','check'])$(b).addEventListener('click',stopRec,true);
+}
+</script>
+</body>
+</html>
