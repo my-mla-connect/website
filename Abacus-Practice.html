@@ -47,12 +47,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <label>Digits per number<input id="dig" type="number" min="1" max="6"></label>
     <label>Interval (seconds)<input id="gap" type="number" min="0.3" max="10" step="0.1"></label>
     <label>Voice<select id="voice"></select></label>
+    <label>Next set after (seconds)<input id="nxt" type="number" min="0" max="30" step="1"></label>
   </div>
   <div class="tg">
     <label><input type="checkbox" id="sub"> Include subtraction</label>
     <label><input type="checkbox" id="spk"> Speak numbers</label>
     <label><input type="checkbox" id="shw"> Show numbers on screen</label>
     <label><input type="checkbox" id="auto"> Listen for spoken answer automatically</label>
+    <label><input type="checkbox" id="autonext"> Auto next set</label>
     <label><input type="checkbox" id="wait"> Wait for speech to finish</label>
   </div>
   <div class="note">Level presets are starting points. Change any field to make your own set.</div>
@@ -136,15 +138,15 @@ const LV=[
  ["Intermediate A",2,5,true,1.2],["Intermediate B",2,7,true,1.0],["Higher A",2,10,true,0.9],
  ["Higher B",3,5,true,1.2],["Advanced",3,8,true,1.0],["Grand",4,8,true,1.0]];
 $('lvl').innerHTML=LV.map((l,i)=>`<option value="${i}">${l[0]}</option>`).join('')+'<option value="c">Custom</option>';
-const F=['cnt','dig','gap','sub','spk','shw','wait','auto','lvl','voice'];
+const F=['cnt','dig','gap','sub','spk','shw','wait','auto','autonext','nxt','lvl','voice'];
 function applyLevel(i){const l=LV[i];if(!l)return;$('dig').value=l[1];$('cnt').value=l[2];$('sub').checked=l[3];$('gap').value=l[4]}
 let saved={};try{saved=JSON.parse(localStorage.getItem('abx3')||'{}')}catch(e){}
-applyLevel(0);$('spk').checked=true;$('shw').checked=true;$('wait').checked=true;$('auto').checked=true;
+applyLevel(0);$('spk').checked=true;$('shw').checked=true;$('wait').checked=true;$('auto').checked=true;$('autonext').checked=true;$('nxt').value=3;
 for(const k of F){if(saved[k]===undefined)continue;const el=$(k);if(el.type==='checkbox')el.checked=saved[k];else el.value=saved[k]}
 function save(){const o={};for(const k of F){const el=$(k);o[k]=el.type==='checkbox'?el.checked:el.value}try{localStorage.setItem('abx3',JSON.stringify(o))}catch(e){}}
 $('lvl').addEventListener('change',e=>{applyLevel(+e.target.value);save()});
 for(const k of ['cnt','dig','gap','sub']) $(k).addEventListener('change',()=>{$('lvl').value='c';save()});
-for(const k of ['spk','shw','wait','auto','voice']) $(k).addEventListener('change',save);
+for(const k of ['spk','shw','wait','auto','autonext','nxt','voice']) $(k).addEventListener('change',save);
 
 // voices
 const syn=window.speechSynthesis;let voices=[];
@@ -175,7 +177,7 @@ function show(text,neg,sub){const n=$('num');n.textContent=text;n.classList.togg
 function seqShow(set){$('seq').innerHTML=set?set.map((x,i)=>`<span class="${x<0?'neg':''}">${x<0?'− '+(-x):(i>0?'+ ':'')+x}</span>`).join(''):'';$('num').classList.toggle('sm',!!set)}
 function prog(i,n){$('prog').innerHTML=Array.from({length:n},(_,k)=>`<b class="${k<i?'on':''}"></b>`).join('')}
 
-async function play(set){const id=++run;phase='play';seqShow(null);
+async function play(set){const id=++run;phase='play';seqShow(null);$('inp').value='';
  $('start').hidden=true;$('stop').hidden=false;$('replay').hidden=true;setAns(false);$('res').textContent='';$('res').className='';
  const gap=Math.max(0.3,+$('gap').value||1)*1000,shw=$('shw').checked,wait=$('wait').checked;
  show(shw?'Ready':'Listen',false,'Starting…');prog(0,set.length);await say('Ready',2000);await sleep(500);
@@ -195,21 +197,29 @@ function setAns(on){$('inp').disabled=!on;$('check').disabled=!on;$('mic').disab
 function newSet(){const n=Math.min(30,Math.max(2,+$('cnt').value||5)),d=Math.min(6,Math.max(1,+$('dig').value||1));
  cur=makeSet(n,d,$('sub').checked);play(cur)}
 
-function check(val){if(phase!=='ans'||!cur)return;const v=parseInt(String(val).replace(/[^\d-]/g,''),10);
+function check(val,note){if(phase!=='ans'||!cur)return;const v=parseInt(String(val).replace(/[^\d-]/g,''),10);
  if(isNaN(v)){$('res').className='no';$('res').textContent='Enter a number first.';return}
  const ans=cur.reduce((a,b)=>a+b,0),ok=v===ans,expr=cur.map((x,i)=>i===0?x:(x<0?'− '+(-x):'+ '+x)).join(' ');
  phase='done';st.sets++;if(ok){st.ok++;st.str++}else st.str=0;
  $('res').className=ok?'ok':'no';
- $('res').innerHTML=(ok?`Correct! ${ans}`:`Not quite. You said ${v}, the answer is ${ans}.`)+`<small>${esc(expr)} = ${ans}</small>`;
+ $('res').innerHTML=(ok?`Correct! ${ans}`:`Not quite. You said ${v}, the answer is ${ans}.`)+(note?`<small>${esc(note)}</small>`:'')+`<small>${esc(expr)} = ${ans}</small>`;
  show(String(ans),false,ok?'Well done! Press Enter for the next set':'Press Enter for the next set');
  say(ok?'Correct':'The answer is '+ans,3000);setAns(false);$('start').textContent='Next set';
  $('sSets').textContent=st.sets;$('sOk').textContent=st.ok;$('sStr').textContent=st.str;$('sAcc').textContent=Math.round(st.ok/st.sets*100)+'%';
  const li=document.createElement('li');const a=document.createElement('span');a.textContent=expr;const b=document.createElement('b');
  b.textContent=(ok?'✓ ':'✗ ')+ans;b.style.color=ok?'var(--ok)':'var(--bead)';li.append(a,b);$('hist').prepend(li);
- while($('hist').children.length>20)$('hist').lastChild.remove()}
+ while($('hist').children.length>20)$('hist').lastChild.remove();
+ if($('autonext').checked)autoNext()}
+// Countdown to the next set; 0 seconds starts immediately. Any Start/Stop/new set cancels it.
+let cdTok=0;
+async function autoNext(){const t=++cdTok,secs=Math.max(0,Math.round(+$('nxt').value||0));
+ if(secs===0){newSet();return}
+ await sleep(1200);
+ for(let i=secs;i>0;i--){if(t!==cdTok||phase!=='done')return;show(String(i),false,'Next set in…');await sleep(1000)}
+ if(t===cdTok&&phase==='done')newSet()}
 
-$('start').addEventListener('click',()=>{if(syn)syn.cancel();newSet()});
-$('stop').addEventListener('click',()=>{run++;seqShow(null);if(syn)syn.cancel();phase='idle';show('Stopped',false,'Press Start for a new set');$('stop').hidden=true;$('start').hidden=false;$('start').textContent='Start set';prog(0,0);setAns(false)});
+$('start').addEventListener('click',()=>{cdTok++;if(syn)syn.cancel();newSet()});
+$('stop').addEventListener('click',()=>{cdTok++;run++;seqShow(null);if(syn)syn.cancel();phase='idle';show('Stopped',false,'Press Start for a new set');$('stop').hidden=true;$('start').hidden=false;$('start').textContent='Start set';prog(0,0);setAns(false)});
 $('replay').addEventListener('click',()=>{if(cur){if(syn)syn.cancel();play(cur)}});
 $('form').addEventListener('submit',e=>{e.preventDefault();check($('inp').value)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(phase==='idle'||phase==='done')&&e.target.tagName!=='SELECT'){e.preventDefault();$('start').click()}});
@@ -220,6 +230,20 @@ function words2num(s){s=s.toLowerCase().replace(/,/g,'');const d=s.match(/-?\d+/
  let tot=0,cur=0,hit=false;for(const w of s.split(/[\s-]+/)){if(w in W){cur+=W[w];hit=true}else if(w==='hundred'){cur*=100;hit=true}
   else if(w==='thousand'){tot+=cur*1000;cur=0;hit=true}else if(w==='lakh'||w==='lac'){tot+=cur*100000;cur=0;hit=true}}
  return hit?String(tot+cur):''}
+// Speech engines often confuse teen/ty pairs (16/60, 15/50, 13/30...). Build sound-alike variants of a heard number.
+const TEEN={'13':'30','14':'40','15':'50','16':'60','17':'70','18':'80','19':'90'};
+const TY=Object.fromEntries(Object.entries(TEEN).map(([a,b])=>[b,a]));
+function soundAlikes(n){const out=new Set();
+ for(const map of [TEEN,TY])for(const [a,b] of Object.entries(map)){let i=n.indexOf(a);
+  while(i>=0){out.add(n.slice(0,i)+b+n.slice(i+2));i=n.indexOf(a,i+1)}}
+ out.delete(n);return [...out]}
+// Pick the best number from all recognition alternatives: exact match first, then a sound-alike of the right answer.
+function pickSpoken(results){const ans=cur?cur.reduce((a,b)=>a+b,0):NaN,heard=[];
+ for(const alt of results){const n=words2num(alt.transcript);if(n&&!heard.includes(n))heard.push(n)}
+ if(!heard.length)return null;
+ const exact=heard.find(n=>+n===ans);if(exact)return {n:exact};
+ for(const n of heard)if(soundAlikes(n).some(v=>+v===ans))return {n:String(ans),note:`Heard ${n}, sounds like ${ans} so it counts.`};
+ return {n:heard[0]}}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micBlocked=!SR,rec=null;
 if(!SR){$('mic').title='Voice answers need Chrome or Edge';}
@@ -236,8 +260,8 @@ function listen(id,attempt){
  rec=r;r.lang='en-IN';r.maxAlternatives=5;r.interimResults=false;r.continuous=false;
  let got=false,err='';
  $('mic').textContent='Listening…';$('res').className='';$('res').textContent='🎤 Listening… say the answer';$('sub2').textContent='Say the answer';
- r.onresult=e=>{let n='';for(const alt of e.results[0]){n=words2num(alt.transcript);if(n)break}
-  if(n){got=true;$('inp').value=n;check(n)}else err=`Heard “${e.results[0][0].transcript}”, not a number.`};
+ r.onresult=e=>{const p=pickSpoken(e.results[0]);
+  if(p){got=true;$('inp').value=p.n;check(p.n,p.note)}else err=`Heard “${e.results[0][0].transcript}”, not a number.`};
  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){micBlocked=true;err='Microphone is blocked here.'}
   else if(e.error==='no-speech')err='Did not hear anything.';else if(e.error!=='aborted')err='Could not hear clearly.'};
  r.onend=()=>{if(rec===r)rec=null;if(r._q)return;$('mic').textContent='🎤 Say it';if(got||phase!=='ans')return;
