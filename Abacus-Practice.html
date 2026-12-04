@@ -226,10 +226,25 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(phase==='idle'||pha
 
 // spoken answer
 const W={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
-function words2num(s){s=s.toLowerCase().replace(/,/g,'');const d=s.match(/-?\d+/g);if(d)return d.join('');
- let tot=0,cur=0,hit=false;for(const w of s.split(/[\s-]+/)){if(w in W){cur+=W[w];hit=true}else if(w==='hundred'){cur*=100;hit=true}
-  else if(w==='thousand'){tot+=cur*1000;cur=0;hit=true}else if(w==='lakh'||w==='lac'){tot+=cur*100000;cur=0;hit=true}}
- return hit?String(tot+cur):''}
+// Split a transcript into separate numbers. "fifteen fifteen" -> [15,15], "one hundred fifteen" -> [115], "1515" stays one token.
+function spokenTokens(s){s=s.toLowerCase().replace(/,/g,'');const toks=[];let tot=0,c=0,hit=false;
+ const flush=()=>{if(hit)toks.push(String(tot+c));tot=0;c=0;hit=false};
+ for(const w of s.split(/[\s-]+/)){
+  if(/^\d+$/.test(w)){flush();toks.push(String(+w));continue}
+  if(w in W){const v=W[w],r=c%100,ok=v<10?(r===0||(r>=20&&r%10===0)):r===0;if(hit&&!ok)flush();c+=v;hit=true}
+  else if(w==='hundred'){c=(c||1)*100;hit=true}
+  else if(w==='thousand'){tot+=(c||1)*1000;c=0;hit=true}
+  else if(w==='lakh'||w==='lac'){tot+=(c||1)*100000;c=0;hit=true}}
+ flush();return toks}
+const alike=(a,b)=>a===b||soundAlikes(a).includes(b);
+// A child repeating the answer: "15 15", "50 15", or glued together as "1515" / "5015".
+function repeatParts(toks){
+ if(toks.length>1)return toks.every(t=>alike(toks[0],t))?toks:null;
+ const t=toks[0],out=new Set();
+ for(let k=2;k<=Math.min(6,t.length);k++){if(t.length%k)continue;const L=t.length/k,ch=[];
+  for(let i=0;i<k;i++)ch.push(t.slice(i*L,(i+1)*L));
+  if(ch.every(x=>x[0]!=='0')&&ch.every(x=>alike(ch[0],x)))ch.forEach(x=>out.add(x))}
+ return out.size?[...out]:null}
 // Speech engines often confuse teen/ty pairs (16/60, 15/50, 13/30...). Build sound-alike variants of a heard number.
 const TEEN={'13':'30','14':'40','15':'50','16':'60','17':'70','18':'80','19':'90'};
 const TY=Object.fromEntries(Object.entries(TEEN).map(([a,b])=>[b,a]));
@@ -238,12 +253,16 @@ function soundAlikes(n){const out=new Set();
   while(i>=0){out.add(n.slice(0,i)+b+n.slice(i+2));i=n.indexOf(a,i+1)}}
  out.delete(n);return [...out]}
 // Pick the best number from all recognition alternatives: exact match first, then a sound-alike of the right answer.
-function pickSpoken(results){const ans=cur?cur.reduce((a,b)=>a+b,0):NaN,heard=[];
- for(const alt of results){const n=words2num(alt.transcript);if(n&&!heard.includes(n))heard.push(n)}
- if(!heard.length)return null;
- const exact=heard.find(n=>+n===ans);if(exact)return {n:exact};
- for(const n of heard)if(soundAlikes(n).some(v=>+v===ans))return {n:String(ans),note:`Heard ${n}, sounds like ${ans} so it counts.`};
- return {n:heard[0]}}
+function pickSpoken(results){const ans=cur?cur.reduce((a,b)=>a+b,0):NaN,reads=[];
+ for(const alt of results){const toks=spokenTokens(alt.transcript);if(!toks.length)continue;
+  const whole=toks.length>1?[toks[toks.length-1],toks.join('')]:[toks[0]];
+  reads.push({whole,parts:repeatParts(toks)||[],said:toks.join(' ')})}
+ if(!reads.length)return null;
+ for(const r of reads)if(r.whole.some(n=>+n===ans))return {n:String(ans)};
+ for(const r of reads)if(r.parts.some(n=>+n===ans))return {n:String(ans),note:`Heard “${r.said}”, the answer repeated, so it counts.`};
+ for(const r of reads)for(const n of [...r.whole,...r.parts])if(soundAlikes(n).includes(String(ans)))
+  return {n:String(ans),note:`Heard “${r.said}”, sounds like ${ans} so it counts.`};
+ const r0=reads[0];return {n:r0.parts.length?r0.parts[0]:r0.whole[0]}}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micBlocked=!SR,rec=null;
 if(!SR){$('mic').title='Voice answers need Chrome or Edge';}
