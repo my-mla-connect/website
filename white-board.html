@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Class whiteboard</title>
+<style>
+:root{--ink:#1b1f2a;--line:#e3e6ee;--acc:#1240e0;--panel:#fff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#eef0f5}
+#cv{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
+.bar{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:2px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 4px 16px #0000001a;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);z-index:2}
+.bar button{height:36px;min-width:36px;border:0;background:none;border-radius:8px;cursor:pointer;font:inherit;color:inherit;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
+.bar button:hover{background:#f0f2f7}
+.bar button.on{background:#e6ecff;color:var(--acc)}
+.bar button:focus-visible,.card button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grp{display:flex;gap:6px;align-items:center;padding:0 6px}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.bar .sw{width:24px;height:24px;min-width:0;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.bar .sw.on{box-shadow:0 0 0 2px var(--acc)}
+.dot{border-radius:50%;background:currentColor;display:block}
+.bar #share{background:var(--acc);color:#fff;font-weight:600;margin-left:4px}
+#hint{position:fixed;left:12px;bottom:12px;font-size:12px;color:#6b7280;background:#ffffffd9;padding:6px 10px;border-radius:8px;z-index:2}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:3;box-shadow:0 6px 20px #0003}
+#toast button{background:#ffffff26;color:#fff;border:0;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+#badge{position:fixed;top:12px;left:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;gap:10px;align-items:center;z-index:2;box-shadow:0 4px 16px #0000001a}
+#badge b{width:8px;height:8px;border-radius:50%;background:#9ca3af}
+#badge.live b{background:#0a8f4e}
+#badge button{border:0;background:var(--acc);color:#fff;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+#modal{position:fixed;inset:0;background:#0b1f4b66;display:grid;place-items:center;z-index:4;padding:16px}
+.card{background:#fff;border-radius:14px;padding:20px;width:min(440px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 50px #0004}
+.card h2{margin:0 0 6px;font-size:20px}
+.card p{margin:8px 0;color:#4b5563}
+.row{display:flex;gap:8px;margin:8px 0}
+.row input{flex:1;min-width:0;font:16px system-ui;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.card button{border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;background:#e6ecff;color:var(--acc);font-weight:600}
+#qr{display:flex;justify-content:center;margin:12px 0}
+#qr img,#qr canvas{border:8px solid #fff}
+#viewers{font-weight:600;color:var(--ink)}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="bar" id="bar">
+  <button data-tool="pen" class="on" title="Pen (P)">Pen</button>
+  <button data-tool="eraser" title="Eraser (E)">Eraser</button>
+  <span class="sep"></span>
+  <span class="grp" id="colors"></span>
+  <span class="sep"></span>
+  <button data-w="2" title="Thin"><i class="dot" style="width:4px;height:4px"></i></button>
+  <button data-w="4" class="on" title="Medium"><i class="dot" style="width:7px;height:7px"></i></button>
+  <button data-w="8" title="Thick"><i class="dot" style="width:11px;height:11px"></i></button>
+  <span class="sep"></span>
+  <button id="auto" class="on" title="Auto-shape on/off (A). Hold Shift while drawing to skip once.">Auto-shape</button>
+  <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  <button id="clear" title="Clear board (undoable)">Clear</button>
+  <button id="png" title="Download as PNG">PNG</button>
+  <button id="share" title="Share with students">Share</button>
+</div>
+
+<div id="hint">Draw a box, circle, triangle or line and it snaps. <b>Alt+Z</b> keeps the last one as drawn · Shift+draw skips snapping</div>
+<div id="badge" hidden></div>
+<div id="toast" hidden></div>
+
+<div id="modal" hidden>
+  <div class="card" role="dialog" aria-label="Share with students">
+    <h2>Share with students</h2>
+    <p>Live view-only link. It updates as you draw, as long as this tab stays open.</p>
+    <p id="status">Connecting…</p>
+    <div class="row"><input id="liveUrl" readonly placeholder="Getting link…"><button id="copyLive">Copy</button></div>
+    <div id="qr"></div>
+    <p id="viewers">0 students watching</p>
+    <hr>
+    <p><b>Snapshot link</b>: a frozen copy of the board stored inside the link itself. Works with this tab closed.</p>
+    <button id="mkSnap">Create snapshot link</button>
+    <div class="row" id="snapRow" hidden><input id="snapUrl" readonly><button id="copySnap">Copy</button></div>
+    <p id="snapNote" hidden></p>
+    <hr>
+    <button id="close">Close</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+// GEO-START  ---- shape recognition (pure functions) ----
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function polyDist(p,q,closed){if(q.length===1)return dist(p,q[0]);let m=Infinity;for(let i=0;i<q.length-1;i++)m=Math.min(m,segDist(p,q[i],q[i+1]));if(closed&&q.length>2)m=Math.min(m,segDist(p,q[q.length-1],q[0]));return m}
+function ellDist(p,cx,cy,rx,ry){const x=p[0]-cx,y=p[1]-cy,a=Math.atan2(y,x),r=rx*ry/Math.hypot(ry*Math.cos(a),rx*Math.sin(a));return Math.abs(Math.hypot(x,y)-r)}
+function bbox(P){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of P){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
+const meanErr=(P,f)=>P.reduce((s,p)=>s+f(p),0)/P.length;
+function rdp(P,eps){if(P.length<3)return P.slice();let k=0,m=0;for(let i=1;i<P.length-1;i++){const d=segDist(P[i],P[0],P[P.length-1]);if(d>m){m=d;k=i}}if(m<eps)return[P[0],P[P.length-1]];return rdp(P.slice(0,k+1),eps).slice(0,-1).concat(rdp(P.slice(k),eps))}
+function angAt(a,b,c){const ux=a[0]-b[0],uy=a[1]-b[1],vx=c[0]-b[0],vy=c[1]-b[1];const d=(Math.hypot(ux,uy)*Math.hypot(vx,vy))||1;return Math.acos(Math.max(-1,Math.min(1,(ux*vx+uy*vy)/d)))*180/Math.PI}
+// corners of a closed stroke: split at the point farthest from the start, simplify both halves, then drop near-straight / too-close vertices
+function corners(P,diag){
+  let k=0,m=0;P.forEach((p,i)=>{const d=dist(p,P[0]);if(d>m){m=d;k=i}});
+  const eps=diag*0.07;
+  const v=rdp(P.slice(0,k+1),eps).slice(0,-1).concat(rdp(P.slice(k).concat([P[0]]),eps).slice(0,-1));
+  let changed=true;
+  while(changed&&v.length>3){changed=false;
+    for(let i=0;i<v.length;i++){const n=v.length,a=v[(i-1+n)%n],b=v[i],c=v[(i+1)%n];
+      if(dist(a,b)<diag*0.12||angAt(a,b,c)>150){v.splice(i,1);changed=true;break}}}
+  return v;
+}
+// 4 corners with ~90° angles -> a true rectangle (axis-aligned if within 10°, otherwise rotated)
+function squareUp(q){
+  for(let i=0;i<4;i++)if(Math.abs(angAt(q[(i+3)%4],q[i],q[(i+1)%4])-90)>22)return q;
+  let L=0,th=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],l=dist(a,b);if(l>L){L=l;th=Math.atan2(b[1]-a[1],b[0]-a[0])}}
+  const deg=((th*180/Math.PI)%90+90)%90;if(deg<10||deg>80)th=0;
+  const c=Math.cos(-th),s=Math.sin(-th),b=bbox(q.map(([x,y])=>[x*c-y*s,x*s+y*c]));
+  const c2=Math.cos(th),s2=Math.sin(th);
+  return[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]].map(([x,y])=>[x*c2-y*s2,x*s2+y*c2]);
+}
+// returns {kind:'line'|'ellipse'|'poly', name, pts|ell, closed} or null (keep freehand)
+function recognize(P){
+  if(P.length<6)return null;
+  let len=0;for(let i=1;i<P.length;i++)len+=dist(P[i-1],P[i]);
+  const b=bbox(P),diag=Math.hypot(b.w,b.h);if(diag<20)return null;
+  const a=P[0],z=P[P.length-1],se=dist(a,z);
+  if(se/len>0.94){const e=z.slice(),dx=z[0]-a[0],dy=z[1]-a[1];
+    if(Math.abs(dy)<Math.abs(dx)*0.1)e[1]=a[1];else if(Math.abs(dx)<Math.abs(dy)*0.1)e[0]=a[0];
+    return{kind:'poly',name:'Line',pts:[a.slice(),e],closed:false}}
+  if(se>diag*0.3||len<diag*1.8)return null;
+  const C=[],cx=b.x+b.w/2,cy=b.y+b.h/2,rx=b.w/2,ry=b.h/2;
+  if(Math.min(rx,ry)>6){const circ=Math.abs(rx-ry)<0.15*Math.max(rx,ry),r=(rx+ry)/2;
+    C.push({kind:'ellipse',name:circ?'Circle':'Ellipse',ell:circ?[cx,cy,r,r]:[cx,cy,rx,ry],err:meanErr(P,p=>ellDist(p,cx,cy,rx,ry))})}
+  const v=corners(P,diag);
+  if(v.length===3)C.push({kind:'poly',name:'Triangle',pts:v,closed:true,err:meanErr(P,p=>polyDist(p,v,true))});
+  if(v.length===4){const r=squareUp(v);C.push({kind:'poly',name:r===v?'Quadrilateral':'Rectangle',pts:r,closed:true,err:meanErr(P,p=>polyDist(p,r,true))})}
+  const br=[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]];
+  C.push({kind:'poly',name:'Rectangle',pts:br,closed:true,err:meanErr(P,p=>polyDist(p,br,true))});
+  C.sort((m,n)=>m.err-n.err);
+  return C[0].err<diag*0.05?C[0]:null;
+}
+// GEO-END
+
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const COLORS=['#1b1f2a','#e0115f','#1240e0','#0a8f4e','#f59e0b'];
+let els=[],undoS=[],redoS=[];
+let tool='pen',color=COLORS[0],width=4,auto=true;
+let cur=null,pts=[],skipAuto=false,erased=null,live=null;
+let view={w:innerWidth,h:innerHeight},scale=1,ox=0,oy=0,dpr=1;
+const hp=new URLSearchParams(location.hash.slice(1));
+let mode=hp.get('join')?'viewer':hp.get('snap')?'snap':'host';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const flat=P=>P.flatMap(([x,y])=>[Math.round(x*10)/10,Math.round(y*10)/10]);
+const pairs=f=>{const r=[];for(let i=0;i<f.length;i+=2)r.push([f[i],f[i+1]]);return r};
+const noRaw=({raw,...e})=>e;
+
+// ---- rendering ----
+function path(e){ctx.beginPath();const p=e.p;
+  if(e.t==='ellipse'){ctx.ellipse(p[0],p[1],Math.max(p[2],.5),Math.max(p[3],.5),0,0,Math.PI*2);return}
+  ctx.moveTo(p[0],p[1]);
+  if(p.length===2){ctx.lineTo(p[0]+.01,p[1]);return}
+  if(e.t==='free'){let i=2;for(;i<p.length-2;i+=2)ctx.quadraticCurveTo(p[i],p[i+1],(p[i]+p[i+2])/2,(p[i+1]+p[i+3])/2);ctx.lineTo(p[p.length-2],p[p.length-1])}
+  else{for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);if(e.closed)ctx.closePath()}}
+function drawEl(e){ctx.strokeStyle=e.c;ctx.lineWidth=e.w;path(e);ctx.stroke()}
+function render(){
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=mode==='host'?'#fff':'#eef0f5';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
+  if(mode!=='host'){ctx.fillStyle='#fff';ctx.fillRect(0,0,view.w,view.h)}
+  ctx.lineCap=ctx.lineJoin='round';
+  for(const e of els)drawEl(e);
+  if(cur&&cur.p.length)drawEl(cur);
+  if(live)drawEl(live);
+}
+let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
+function fit(){const pad=12;scale=Math.min((innerWidth-pad*2)/view.w,(innerHeight-pad*2)/view.h);ox=(innerWidth-view.w*scale)/2;oy=(innerHeight-view.h*scale)/2}
+function resize(){dpr=devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;
+  if(mode==='host'){view={w:innerWidth,h:innerHeight};scale=1;ox=oy=0;send({k:'view',view})}else fit();
+  req()}
+addEventListener('resize',resize);
+
+// ---- operations, undo/redo, sync ----
+let saveT;
+function exec(ops,remote){
+  for(const o of ops){
+    if(o.o==='add')els.push(o.e);
+    else if(o.o==='del')els=els.filter(e=>e.id!==o.id);
+    else if(o.o==='rep'){const i=els.findIndex(e=>e.id===o.e.id);if(i>=0)els[i]=o.e}
+    else if(o.o==='set')els=o.els.slice()}
+  if(!remote){
+    send({k:'ops',ops:ops.map(o=>o.e?{...o,e:noRaw(o.e)}:o.els?{...o,els:o.els.map(noRaw)}:o)});
+    clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('wb-els',JSON.stringify(els))}catch{}},500)}
+  req()}
+function commit(d,u){exec(d);undoS.push({d,u});redoS.length=0;if(undoS.length>300)undoS.shift()}
+function undo(){const s=undoS.pop();if(s){exec(s.u);redoS.push(s)}}
+function redo(){const s=redoS.pop();if(s){exec(s.d);undoS.push(s)}}
+function revertAuto(){
+  const e=[...els].reverse().find(x=>x.raw);if(!e)return toast('Nothing to revert');
+  commit([{o:'rep',e:{id:e.id,t:'free',p:e.raw,c:e.c,w:e.w}}],[{o:'rep',e}]);toast('Kept as drawn')}
+
+// ---- input (teacher only) ----
+const W=ev=>[(ev.clientX-ox)/scale,(ev.clientY-oy)/scale];
+let liveSent=0,lastLive=0;
+function addPt(p){const l=pts[pts.length-1];if(l&&dist(l,p)<1.5)return;pts.push(p);cur.p.push(Math.round(p[0]*10)/10,Math.round(p[1]*10)/10)}
+cv.addEventListener('pointerdown',ev=>{
+  if(mode!=='host'||ev.button>0)return;cv.setPointerCapture(ev.pointerId);
+  if(tool==='pen'){cur={id:uid(),t:'free',p:[],c:color,w:width};pts=[];liveSent=0;skipAuto=ev.shiftKey;addPt(W(ev));req()}
+  else{erased=[];eraseAt(W(ev))}});
+cv.addEventListener('pointermove',ev=>{
+  if(cur){for(const e of(ev.getCoalescedEvents?.()||[ev]))addPt(W(e));req();
+    const t=performance.now();if(t-lastLive>40){lastLive=t;sendLive()}}
+  else if(erased)eraseAt(W(ev))});
+function end(){
+  if(cur){sendLive();send({k:'liveEnd'});
+    let e=cur;cur=null;
+    const r=auto&&!skipAuto?recognize(pts):null;
+    if(r){const raw=e.p;e=r.kind==='ellipse'?{id:e.id,t:'ellipse',p:r.ell.map(n=>Math.round(n*10)/10),c:e.c,w:e.w,raw}:{id:e.id,t:'poly',p:flat(r.pts),closed:r.closed,c:e.c,w:e.w,raw};
+      toast(r.name+' ',['Keep as drawn (Alt+Z)',revertAuto])}
+    commit([{o:'add',e}],[{o:'del',id:e.id}])}
+  if(erased){if(erased.length){undoS.push({d:erased.map(e=>({o:'del',id:e.id})),u:erased.map(e=>({o:'add',e}))});redoS.length=0}erased=null}}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+function hit(e,p,r){return e.t==='ellipse'?ellDist(p,...e.p)<r:polyDist(p,pairs(e.p),e.closed)<r}
+function eraseAt(p){for(let i=els.length-1;i>=0;i--){const e=els[i];if(hit(e,p,8+e.w/2)){erased.push(e);exec([{o:'del',id:e.id}])}}}
+function sendLive(){if(!conns.length||!cur)return;if(cur.p.length>liveSent){send({k:'live',c:cur.c,w:cur.w,p:cur.p.slice(liveSent),s:liveSent===0});liveSent=cur.p.length}}
+
+// ---- toolbar ----
+$('#colors').innerHTML=COLORS.map((c,i)=>`<button class="sw${i?'':' on'}" data-c="${c}" style="background:${c}" title="Colour ${i+1} (${i+1})"></button>`).join('');
+const setOn=(sel,el)=>document.querySelectorAll(sel).forEach(b=>b.classList.toggle('on',b===el));
+function setTool(t){tool=t;setOn('[data-tool]',document.querySelector(`[data-tool="${t}"]`));cv.style.cursor=t==='pen'?'crosshair':'cell'}
+function setColor(c){color=c;setOn('[data-c]',document.querySelector(`[data-c="${c}"]`));setTool('pen')}
+function toggleAuto(){auto=!auto;$('#auto').classList.toggle('on',auto);toast('Auto-shape '+(auto?'on':'off'))}
+$('#bar').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.tool)setTool(b.dataset.tool);
+  else if(b.dataset.c)setColor(b.dataset.c);
+  else if(b.dataset.w){width=+b.dataset.w;setOn('[data-w]',b)}});
+$('#auto').onclick=toggleAuto;$('#undo').onclick=undo;$('#redo').onclick=redo;
+$('#clear').onclick=()=>{if(!els.length)return;commit([{o:'set',els:[]}],[{o:'set',els:els.slice()}]);toast('Board cleared ',['Undo',undo])};
+$('#png').onclick=()=>{render();cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='whiteboard.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})};
+addEventListener('keydown',ev=>{
+  if(mode!=='host'||ev.target.tagName==='INPUT')return;
+  const k=ev.key.toLowerCase(),mod=ev.ctrlKey||ev.metaKey;
+  if(ev.altKey&&ev.code==='KeyZ'){ev.preventDefault();revertAuto()}
+  else if(mod&&ev.code==='KeyZ'){ev.preventDefault();ev.shiftKey?redo():undo()}
+  else if(mod&&k==='y'){ev.preventDefault();redo()}
+  else if(!mod&&!ev.altKey){if(k==='p')setTool('pen');else if(k==='e')setTool('eraser');else if(k==='a')toggleAuto();else if(k>='1'&&k<='5')setColor(COLORS[k-1])}});
+
+let tt;function toast(msg,btn){const t=$('#toast');t.textContent=msg;
+  if(btn){const b=document.createElement('button');b.textContent=btn[0];b.onclick=()=>{btn[1]();};t.append(b)}
+  t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4000)}
+function setBadge(text,isLive,editBtn){const b=$('#badge');b.hidden=false;b.className=isLive?'live':'';b.innerHTML='<b></b>';b.append(text);
+  if(editBtn){const x=document.createElement('button');x.textContent='Edit a copy';x.onclick=editCopy;b.append(x)}}
+
+// ---- peer-to-peer (PeerJS: public broker only for the handshake, board data goes browser-to-browser) ----
+let peer=null,conns=[];
+function send(m){for(const c of conns)if(c.open)try{c.send(m)}catch{}}
+function updCount(){const n=conns.length;$('#viewers').textContent=`${n} student${n===1?'':'s'} watching`;$('#share').textContent=n?`Share · ${n}`:'Share'}
+function hostPeer(){
+  if(peer)return;
+  if(typeof Peer==='undefined'){$('#status').textContent='Could not load PeerJS (offline?). Snapshot links still work.';return}
+  let id;try{id=localStorage.getItem('wb-host')}catch{}
+  if(!id){id='wb-'+uid()+uid();try{localStorage.setItem('wb-host',id)}catch{}}
+  $('#status').textContent='Connecting…';
+  peer=new Peer(id);
+  peer.on('open',id=>{const url=location.href.split('#')[0]+'#join='+id;$('#liveUrl').value=url;$('#status').textContent='Ready. Students open this link or scan the code.';
+    const q=$('#qr');q.innerHTML='';if(typeof QRCode!=='undefined')new QRCode(q,{text:url,width:170,height:170})});
+  peer.on('connection',c=>{
+    c.on('open',()=>{conns.push(c);c.send({k:'full',els:els.map(noRaw),view});updCount()});
+    c.on('close',()=>{conns=conns.filter(x=>x!==c);updCount()});
+    c.on('error',()=>{})});
+  peer.on('disconnected',()=>setTimeout(()=>{if(peer&&!peer.destroyed)peer.reconnect()},1500));
+  peer.on('error',err=>{
+    if(err.type==='unavailable-id'){$('#status').textContent='Previous session still closing, retrying…';peer.destroy();peer=null;setTimeout(hostPeer,3000)}
+    else $('#status').textContent='Sharing problem: '+err.type});
+}
+function joinPeer(hostId){
+  if(typeof Peer==='undefined')return setBadge('Could not load the live viewer. Check your connection.');
+  setBadge('Connecting…');
+  peer=new Peer();let tmr;
+  const retry=ms=>{clearTimeout(tmr);tmr=setTimeout(connect,ms)};
+  function connect(){const c=peer.connect(hostId,{reliable:true});
+    c.on('open',()=>setBadge('Live',true));
+    c.on('data',onMsg);
+    c.on('close',()=>{setBadge('Teacher disconnected. Reconnecting…');live=null;retry(3000)})}
+  peer.on('open',connect);
+  peer.on('error',err=>{if(err.type==='peer-unavailable'){setBadge('Waiting for the teacher to open the board…');retry(4000)}else setBadge('Connection problem: '+err.type)});
+  peer.on('disconnected',()=>setTimeout(()=>{if(!peer.destroyed)peer.reconnect()},1500));
+}
+function onMsg(m){
+  if(m.k==='full'){els=m.els;view=m.view;fit()}
+  else if(m.k==='ops')exec(m.ops,true);
+  else if(m.k==='view'){view=m.view;fit()}
+  else if(m.k==='live'){if(m.s||!live)live={t:'free',p:[],c:m.c,w:m.w};live.p.push(...m.p)}
+  else if(m.k==='liveEnd')live=null;
+  req()}
+
+// ---- snapshot links: board compressed into the URL, no network at all ----
+async function pack(o){const s=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(s).arrayBuffer());let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function unpack(t){const b=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const s=new Blob([Uint8Array.from(b,c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())}
+function editCopy(){mode='host';history.replaceState(null,'',location.pathname+location.search);$('#bar').hidden=$('#hint').hidden=false;$('#badge').hidden=true;cv.style.cursor='crosshair';undoS=[];redoS=[];resize()}
+
+// ---- share dialog ----
+const copy=async(inp,btn)=>{try{await navigator.clipboard.writeText(inp.value)}catch{inp.select();document.execCommand('copy')}btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1500)};
+$('#share').onclick=()=>{$('#modal').hidden=false;hostPeer()};
+$('#close').onclick=()=>$('#modal').hidden=true;
+$('#modal').onclick=ev=>{if(ev.target.id==='modal')$('#modal').hidden=true};
+$('#copyLive').onclick=()=>copy($('#liveUrl'),$('#copyLive'));
+$('#copySnap').onclick=()=>copy($('#snapUrl'),$('#copySnap'));
+$('#mkSnap').onclick=async()=>{const url=location.href.split('#')[0]+'#snap='+await pack({view,els:els.map(noRaw)});
+  $('#snapUrl').value=url;$('#snapRow').hidden=false;const n=$('#snapNote');
+  n.hidden=url.length<6000;n.textContent=`Long link (${Math.round(url.length/1000)}k characters). Some chat apps cut long links; the live link is safer for big boards.`};
+
+// ---- start ----
+if(mode==='host'){try{const s=JSON.parse(localStorage.getItem('wb-els')||'null');if(Array.isArray(s))els=s}catch{}}
+else{$('#bar').hidden=$('#hint').hidden=true;cv.style.cursor='default'}
+resize();
+if(mode==='viewer')joinPeer(hp.get('join'));
+if(mode==='snap')unpack(hp.get('snap')).then(d=>{els=d.els;view=d.view;fit();req();setBadge('Snapshot · read-only',false,true)}).catch(()=>setBadge('This snapshot link is broken or incomplete'));
+}
+</script>
+</body>
+</html>
