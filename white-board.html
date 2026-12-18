@@ -10,17 +10,21 @@
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#eef0f5}
 #cv{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
-.bar{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:2px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 4px 16px #0000001a;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);z-index:2}
-.bar button{height:36px;min-width:36px;border:0;background:none;border-radius:8px;cursor:pointer;font:inherit;color:inherit;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
-.bar button:hover{background:#f0f2f7}
-.bar button.on{background:#e6ecff;color:var(--acc)}
-.bar button:focus-visible,.card button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.grp{display:flex;gap:6px;align-items:center;padding:0 6px}
-.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
-.bar .sw{width:24px;height:24px;min-width:0;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.bar,.top{position:fixed;top:10px;display:flex;gap:1px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;box-shadow:0 3px 12px #0000001a;z-index:2;font-size:13px}
+.bar{left:50%;transform:translateX(-50%);flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 260px)}
+.top{right:10px}
+.bar button,.top button{height:28px;min-width:28px;border:0;background:none;border-radius:7px;cursor:pointer;font:inherit;color:inherit;padding:0 8px;display:inline-flex;align-items:center;justify-content:center}
+.bar button:hover,.top button:hover{background:#f0f2f7}
+.bar button.on,.top button.on{background:#e6ecff;color:var(--acc)}
+.bar button:focus-visible,.top button:focus-visible,.card button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grp{display:flex;gap:4px;align-items:center;padding:0 4px}
+.sep{width:1px;height:18px;background:var(--line);margin:0 3px}
+.bar .sw{width:18px;height:18px;min-width:0;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
 .bar .sw.on{box-shadow:0 0 0 2px var(--acc)}
 .dot{border-radius:50%;background:currentColor;display:block}
-.bar #share{background:var(--acc);color:#fff;font-weight:600;margin-left:4px}
+.top #drawer{padding:0;width:28px}
+.top #share{background:var(--acc);color:#fff;font-weight:600;margin-left:2px}
+@media(max-width:700px){.bar{top:50px;max-width:calc(100vw - 20px)}}
 #hint{position:fixed;left:12px;bottom:12px;font-size:12px;color:#6b7280;background:#ffffffd9;padding:6px 10px;border-radius:8px;z-index:2}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:3;box-shadow:0 6px 20px #0003}
 #toast button{background:#ffffff26;color:#fff;border:0;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
@@ -28,7 +32,12 @@ html,body{margin:0;height:100%;overflow:hidden;font:14px/1.4 system-ui,-apple-sy
 #badge b{width:8px;height:8px;border-radius:50%;background:#9ca3af}
 #badge.live b{background:#0a8f4e}
 #badge button{border:0;background:var(--acc);color:#fff;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
-#modal{position:fixed;inset:0;background:#0b1f4b66;display:grid;place-items:center;z-index:4;padding:16px}
+#hands{position:fixed;top:52px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:2}
+.hand{background:#fff7e0;border:1px solid #f5c451;border-radius:10px;padding:4px 4px 4px 12px;display:flex;gap:6px;align-items:center;box-shadow:0 3px 12px #0000001f;font-weight:600;animation:pop .35s ease-out}
+.hand button{border:0;background:none;cursor:pointer;font:16px/1 system-ui;width:28px;height:28px;border-radius:7px;color:#6b4e00}
+.hand button:hover{background:#f5c45140}
+@keyframes pop{0%{transform:translateY(-6px) scale(.9);opacity:0}100%{transform:none;opacity:1}}
+#modal,#nameModal{position:fixed;inset:0;background:#0b1f4b66;display:grid;place-items:center;z-index:4;padding:16px}
 .card{background:#fff;border-radius:14px;padding:20px;width:min(440px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 50px #0004}
 .card h2{margin:0 0 6px;font-size:20px}
 .card p{margin:8px 0;color:#4b5563}
@@ -44,7 +53,19 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <body>
 <canvas id="cv"></canvas>
 
-<div class="bar" id="bar">
+<div class="top" id="top">
+  <button id="drawer" title="Show/hide tools (Ctrl+D)" aria-label="Show or hide tools" aria-expanded="false" aria-controls="bar"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
+  <button id="png" title="Download as PNG">PNG</button>
+  <button id="share" title="Share with students">Share</button>
+</div>
+
+<div class="top" id="vtop" hidden>
+  <button id="who" title="Change your name"></button>
+  <button id="hand" title="Raise your hand to ask a question">✋ Raise hand</button>
+</div>
+<div id="hands" aria-live="polite"></div>
+
+<div class="bar" id="bar" hidden>
   <button data-tool="pen" class="on" title="Pen (P)">Pen</button>
   <button data-tool="eraser" title="Eraser (E)">Eraser</button>
   <span class="sep"></span>
@@ -58,11 +79,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
   <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
   <button id="clear" title="Clear board (undoable)">Clear</button>
-  <button id="png" title="Download as PNG">PNG</button>
-  <button id="share" title="Share with students">Share</button>
 </div>
 
-<div id="hint">Draw a box, circle, triangle or line and it snaps. <b>Alt+Z</b> keeps the last one as drawn · Shift+draw skips snapping</div>
+<div id="hint">Draw a box, circle, triangle or line and it snaps. <b>Alt+Z</b> keeps the last one as drawn · Shift+draw skips snapping · <b>Ctrl+D</b> tools</div>
 <div id="badge" hidden></div>
 <div id="toast" hidden></div>
 
@@ -82,6 +101,14 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
     <hr>
     <button id="close">Close</button>
   </div>
+</div>
+
+<div id="nameModal" hidden>
+  <form class="card" id="nameForm" role="dialog" aria-label="Your name">
+    <h2>What's your name?</h2>
+    <p>Your teacher sees it when you raise your hand or point at the board.</p>
+    <div class="row"><input id="nameIn" maxlength="30" autocomplete="name" placeholder="Your name" required><button>Join</button></div>
+  </form>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -170,7 +197,28 @@ function render(){
   for(const e of els)drawEl(e);
   if(cur&&cur.p.length)drawEl(cur);
   if(live)drawEl(live);
+  if(drawTrails(performance.now()))req();
 }
+// ---- pointer trails (viewers point at the board; fades in FADE ms) ----
+const FADE=1000,PCOL=['#e0115f','#f59e0b','#0a8f4e','#7c3aed','#0891b2','#ea580c'];
+const trails=new Map();
+const colFor=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))|0;return PCOL[Math.abs(h)%PCOL.length]};
+function trailAdd(id,name,col,f,start){const now=performance.now();let t=trails.get(id);
+  if(!t){t={pts:[]};trails.set(id,t)}t.name=name;t.col=col;
+  for(let i=0;i+1<f.length;i+=2)t.pts.push([f[i],f[i+1],now,start&&i===0]);
+  if(t.pts.length>600)t.pts.splice(0,t.pts.length-600);req()}
+function drawTrails(now){let alive=false;const u=1/scale;
+  for(const[id,t]of trails){t.pts=t.pts.filter(p=>now-p[2]<FADE);if(!t.pts.length){trails.delete(id);continue}alive=true;
+    ctx.strokeStyle=ctx.fillStyle=t.col;ctx.lineWidth=6*u;ctx.lineCap='butt';
+    for(let i=1;i<t.pts.length;i++){const a=t.pts[i-1],b=t.pts[i];if(b[3])continue;
+      ctx.globalAlpha=.7*(1-(now-b[2])/FADE);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+    const h=t.pts[t.pts.length-1],k=1-(now-h[2])/FADE;
+    ctx.globalAlpha=.25*k;ctx.beginPath();ctx.arc(h[0],h[1],(14+(1-k)*14)*u,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=k;ctx.lineWidth=2.5*u;ctx.stroke();
+    ctx.beginPath();ctx.arc(h[0],h[1],4*u,0,Math.PI*2);ctx.fill();
+    if(t.name){ctx.font=`600 ${12*u}px system-ui,sans-serif`;const w=ctx.measureText(t.name).width,x=h[0]+16*u,y=h[1]-26*u;
+      ctx.fillRect(x,y,w+12*u,18*u);ctx.fillStyle='#fff';ctx.fillText(t.name,x+6*u,y+13*u)}}
+  ctx.globalAlpha=1;ctx.lineCap='round';return alive}
 let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 function fit(){const pad=12;scale=Math.min((innerWidth-pad*2)/view.w,(innerHeight-pad*2)/view.h);ox=(innerWidth-view.w*scale)/2;oy=(innerHeight-view.h*scale)/2}
 function resize(){dpr=devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;
@@ -201,15 +249,23 @@ function revertAuto(){
 const W=ev=>[(ev.clientX-ox)/scale,(ev.clientY-oy)/scale];
 let liveSent=0,lastLive=0;
 function addPt(p){const l=pts[pts.length-1];if(l&&dist(l,p)<1.5)return;pts.push(p);cur.p.push(Math.round(p[0]*10)/10,Math.round(p[1]*10)/10)}
+let pointing=false,ptBuf=[],ptStart=false,ptT=0,hostConn=null;
+const vsend=m=>{if(hostConn&&hostConn.open)try{hostConn.send(m)}catch{}};
+function vPoint(ev,start){const p=W(ev).map(n=>Math.round(n*10)/10);trailAdd('me',myName,colFor(peer?.id||'me'),p,start);
+  if(start){ptBuf=[];ptStart=true}ptBuf.push(...p);const t=performance.now();if(start||t-ptT>40)flushPt()}
+function flushPt(){if(ptBuf.length)vsend({k:'pt',p:ptBuf,s:ptStart});ptBuf=[];ptStart=false;ptT=performance.now()}
 cv.addEventListener('pointerdown',ev=>{
+  if(mode==='viewer'&&ev.button===0){pointing=true;cv.setPointerCapture(ev.pointerId);vPoint(ev,true);return}
   if(mode!=='host'||ev.button>0)return;cv.setPointerCapture(ev.pointerId);
   if(tool==='pen'){cur={id:uid(),t:'free',p:[],c:color,w:width};pts=[];liveSent=0;skipAuto=ev.shiftKey;addPt(W(ev));req()}
   else{erased=[];eraseAt(W(ev))}});
 cv.addEventListener('pointermove',ev=>{
-  if(cur){for(const e of(ev.getCoalescedEvents?.()||[ev]))addPt(W(e));req();
+  if(pointing){for(const e of(ev.getCoalescedEvents?.()||[ev]))vPoint(e,false)}
+  else if(cur){for(const e of(ev.getCoalescedEvents?.()||[ev]))addPt(W(e));req();
     const t=performance.now();if(t-lastLive>40){lastLive=t;sendLive()}}
   else if(erased)eraseAt(W(ev))});
 function end(){
+  if(pointing){pointing=false;flushPt()}
   if(cur){sendLive();send({k:'liveEnd'});
     let e=cur;cur=null;
     const r=auto&&!skipAuto?recognize(pts):null;
@@ -227,6 +283,8 @@ $('#colors').innerHTML=COLORS.map((c,i)=>`<button class="sw${i?'':' on'}" data-c
 const setOn=(sel,el)=>document.querySelectorAll(sel).forEach(b=>b.classList.toggle('on',b===el));
 function setTool(t){tool=t;setOn('[data-tool]',document.querySelector(`[data-tool="${t}"]`));cv.style.cursor=t==='pen'?'crosshair':'cell'}
 function setColor(c){color=c;setOn('[data-c]',document.querySelector(`[data-c="${c}"]`));setTool('pen')}
+function toggleDrawer(){const b=$('#bar'),open=b.hidden;b.hidden=!open;$('#drawer').classList.toggle('on',open);$('#drawer').setAttribute('aria-expanded',open)}
+$('#drawer').onclick=toggleDrawer;
 function toggleAuto(){auto=!auto;$('#auto').classList.toggle('on',auto);toast('Auto-shape '+(auto?'on':'off'))}
 $('#bar').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.tool)setTool(b.dataset.tool);
@@ -238,7 +296,8 @@ $('#png').onclick=()=>{render();cv.toBlob(b=>{const a=document.createElement('a'
 addEventListener('keydown',ev=>{
   if(mode!=='host'||ev.target.tagName==='INPUT')return;
   const k=ev.key.toLowerCase(),mod=ev.ctrlKey||ev.metaKey;
-  if(ev.altKey&&ev.code==='KeyZ'){ev.preventDefault();revertAuto()}
+  if(mod&&ev.code==='KeyD'){ev.preventDefault();toggleDrawer()}
+  else if(ev.altKey&&ev.code==='KeyZ'){ev.preventDefault();revertAuto()}
   else if(mod&&ev.code==='KeyZ'){ev.preventDefault();ev.shiftKey?redo():undo()}
   else if(mod&&k==='y'){ev.preventDefault();redo()}
   else if(!mod&&!ev.altKey){if(k==='p')setTool('pen');else if(k==='e')setTool('eraser');else if(k==='a')toggleAuto();else if(k>='1'&&k<='5')setColor(COLORS[k-1])}});
@@ -252,7 +311,8 @@ function setBadge(text,isLive,editBtn){const b=$('#badge');b.hidden=false;b.clas
 // ---- peer-to-peer (PeerJS: public broker only for the handshake, board data goes browser-to-browser) ----
 let peer=null,conns=[];
 function send(m){for(const c of conns)if(c.open)try{c.send(m)}catch{}}
-function updCount(){const n=conns.length;$('#viewers').textContent=`${n} student${n===1?'':'s'} watching`;$('#share').textContent=n?`Share · ${n}`:'Share'}
+const hands=new Map();
+function updCount(){const n=conns.length,names=conns.map(c=>c.wbName).filter(Boolean);$('#viewers').textContent=`${n} student${n===1?'':'s'} watching`+(names.length?': '+names.join(', '):'');$('#share').textContent=n?`Share · ${n}`:'Share'}
 function hostPeer(){
   if(peer)return;
   if(typeof Peer==='undefined'){$('#status').textContent='Could not load PeerJS (offline?). Snapshot links still work.';return}
@@ -264,20 +324,33 @@ function hostPeer(){
     const q=$('#qr');q.innerHTML='';if(typeof QRCode!=='undefined')new QRCode(q,{text:url,width:170,height:170})});
   peer.on('connection',c=>{
     c.on('open',()=>{conns.push(c);c.send({k:'full',els:els.map(noRaw),view});updCount()});
-    c.on('close',()=>{conns=conns.filter(x=>x!==c);updCount()});
+    c.on('data',m=>onPeer(c,m));
+    c.on('close',()=>{conns=conns.filter(x=>x!==c);hands.delete(c);trails.delete(c.peer);renderHands();updCount()});
     c.on('error',()=>{})});
   peer.on('disconnected',()=>setTimeout(()=>{if(peer&&!peer.destroyed)peer.reconnect()},1500));
   peer.on('error',err=>{
     if(err.type==='unavailable-id'){$('#status').textContent='Previous session still closing, retrying…';peer.destroy();peer=null;setTimeout(hostPeer,3000)}
     else $('#status').textContent='Sharing problem: '+err.type});
 }
+function onPeer(c,m){if(!m||typeof m!=='object')return;
+  if(m.k==='hello'){const first=!c.wbName;c.wbName=String(m.name||'').trim().slice(0,30)||'Student';updCount();renderHands();if(first)toast(c.wbName+' joined')}
+  else if(m.k==='pt'&&Array.isArray(m.p)){const p=m.p.slice(0,400).map(Number);if(p.some(n=>!isFinite(n)))return;
+    const n=c.wbName||'Student',s=!!m.s;trailAdd(c.peer,n,colFor(c.peer),p,s);
+    for(const o of conns)if(o!==c&&o.open)try{o.send({k:'pt',id:c.peer,n,p,s})}catch{}}
+  else if(m.k==='hand'){if(m.up){if(!hands.has(c)){hands.set(c,1);chime();toast('✋ '+(c.wbName||'A student')+' raised a hand')}}else hands.delete(c);renderHands()}}
+function renderHands(){$('#hands').replaceChildren(...[...hands.keys()].map(c=>{
+  const d=document.createElement('div'),b=document.createElement('button');d.className='hand';d.append('✋ '+(c.wbName||'Student'));
+  b.textContent='×';b.title='Lower hand';b.setAttribute('aria-label','Lower hand of '+(c.wbName||'student'));
+  b.onclick=()=>{hands.delete(c);try{c.send({k:'handDown'})}catch{}renderHands()};d.append(b);return d}))}
+function chime(){try{const a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;
+  g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.4);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.4);setTimeout(()=>a.close(),700)}catch{}}
 function joinPeer(hostId){
   if(typeof Peer==='undefined')return setBadge('Could not load the live viewer. Check your connection.');
   setBadge('Connecting…');
   peer=new Peer();let tmr;
   const retry=ms=>{clearTimeout(tmr);tmr=setTimeout(connect,ms)};
-  function connect(){const c=peer.connect(hostId,{reliable:true});
-    c.on('open',()=>setBadge('Live',true));
+  function connect(){const c=peer.connect(hostId,{reliable:true});hostConn=c;
+    c.on('open',()=>{setBadge('Live',true);if(myName)vsend({k:'hello',name:myName});if(handUp)vsend({k:'hand',up:true})});
     c.on('data',onMsg);
     c.on('close',()=>{setBadge('Teacher disconnected. Reconnecting…');live=null;retry(3000)})}
   peer.on('open',connect);
@@ -290,12 +363,14 @@ function onMsg(m){
   else if(m.k==='view'){view=m.view;fit()}
   else if(m.k==='live'){if(m.s||!live)live={t:'free',p:[],c:m.c,w:m.w};live.p.push(...m.p)}
   else if(m.k==='liveEnd')live=null;
+  else if(m.k==='pt'&&Array.isArray(m.p))trailAdd(m.id,m.n,colFor(m.id),m.p,m.s);
+  else if(m.k==='handDown'){setHand(false,true);toast('Your teacher saw your hand')}
   req()}
 
 // ---- snapshot links: board compressed into the URL, no network at all ----
 async function pack(o){const s=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));const u=new Uint8Array(await new Response(s).arrayBuffer());let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function unpack(t){const b=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const s=new Blob([Uint8Array.from(b,c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())}
-function editCopy(){mode='host';history.replaceState(null,'',location.pathname+location.search);$('#bar').hidden=$('#hint').hidden=false;$('#badge').hidden=true;cv.style.cursor='crosshair';undoS=[];redoS=[];resize()}
+function editCopy(){mode='host';history.replaceState(null,'',location.pathname+location.search);$('#top').hidden=$('#hint').hidden=false;$('#badge').hidden=true;cv.style.cursor='crosshair';undoS=[];redoS=[];resize()}
 
 // ---- share dialog ----
 const copy=async(inp,btn)=>{try{await navigator.clipboard.writeText(inp.value)}catch{inp.select();document.execCommand('copy')}btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1500)};
@@ -308,9 +383,20 @@ $('#mkSnap').onclick=async()=>{const url=location.href.split('#')[0]+'#snap='+aw
   $('#snapUrl').value=url;$('#snapRow').hidden=false;const n=$('#snapNote');
   n.hidden=url.length<6000;n.textContent=`Long link (${Math.round(url.length/1000)}k characters). Some chat apps cut long links; the live link is safer for big boards.`};
 
+// ---- viewer: name and raise hand ----
+let myName='',handUp=false;try{myName=localStorage.getItem('wb-name')||''}catch{}
+function setHand(up,fromHost){handUp=up;const b=$('#hand');b.classList.toggle('on',up);b.textContent=up?'✋ Hand raised · lower':'✋ Raise hand';if(!fromHost)vsend({k:'hand',up})}
+$('#hand').onclick=()=>setHand(!handUp);
+function askName(){$('#nameIn').value=myName;$('#nameModal').hidden=false;setTimeout(()=>$('#nameIn').focus(),50)}
+$('#who').onclick=askName;
+$('#nameForm').onsubmit=ev=>{ev.preventDefault();const n=$('#nameIn').value.trim().slice(0,30);if(!n)return;
+  myName=n;try{localStorage.setItem('wb-name',n)}catch{}$('#who').textContent=n;$('#nameModal').hidden=true;vsend({k:'hello',name:n})};
+
 // ---- start ----
 if(mode==='host'){try{const s=JSON.parse(localStorage.getItem('wb-els')||'null');if(Array.isArray(s))els=s}catch{}}
-else{$('#bar').hidden=$('#hint').hidden=true;cv.style.cursor='default'}
+else{$('#bar').hidden=$('#top').hidden=$('#hint').hidden=true;cv.style.cursor='default'}
+if(mode==='viewer'){cv.style.cursor='pointer';$('#vtop').hidden=false;$('#who').textContent=myName||'Set name';
+  $('#hint').hidden=false;$('#hint').textContent='Click or drag to point at something. Your teacher sees it. Use ✋ to ask a question.';if(!myName)askName()}
 resize();
 if(mode==='viewer')joinPeer(hp.get('join'));
 if(mode==='snap')unpack(hp.get('snap')).then(d=>{els=d.els;view=d.view;fit();req();setBadge('Snapshot · read-only',false,true)}).catch(()=>setBadge('This snapshot link is broken or incomplete'));
